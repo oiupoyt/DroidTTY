@@ -102,8 +102,10 @@ jobs:
           # gh makes lightweight tags; follow an annotated one to its commit anyway.
           if [ "$(echo "$ref" | jq -r .object.type)" = "tag" ]; then sha=$(gh api "repos/$REPO/git/tags/$sha" -q .object.sha); fi
           tag="build-${sha:0:7}-$id"
-          gh api -X POST "repos/$REPO/git/refs" -f ref="refs/tags/$tag" -f sha="$sha" >/dev/null
-          gh api -X PATCH "repos/$REPO/releases/$id" -f tag_name="$tag" -f name="Build ${oldv:-?} (${sha:0:7})" \
+          # Retagging through the release itself: GitHub creates the tag at target_commitish.
+          # (Creating it through the git refs API is refused to the workflow token.)
+          gh api -X PATCH "repos/$REPO/releases/$id" -f tag_name="$tag" -f target_commitish="$sha" \
+            -f name="Build ${oldv:-?} (${sha:0:7})" \
             -F prerelease=true -f make_latest=false \
             -f body="An earlier build of \`main\`, kept so its downloads still count. The newest one is the \`latest\` release." >/dev/null
           gh api -X DELETE "repos/$REPO/git/refs/tags/latest"
