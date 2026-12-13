@@ -21,7 +21,7 @@ class CoverPrefsTest {
 
     @Test
     fun roundTrips() {
-        val p = CoverPrefs(AodMode.ALWAYS, AodLook.NEOFETCH, listOf("bat", "ip"), 35, LockScreenMode.OWN, LockPreset.C64, shade = true)
+        val p = CoverPrefs(AodMode.ALWAYS, AodLook.NEOFETCH, listOf("bat", "ip"), 35, LockScreenMode.OWN, LockPreset.C64)
         assertEquals(p, CoverPrefs.fromJson(p.toJson()))
     }
 
@@ -482,54 +482,19 @@ class AnimatedLooksTest {
     }
 }
 
-class ShadeBoxTest {
+class SkipPrefsTest {
 
     @Test
-    fun boxesFitTheirWidth() {
-        val top = space.oiupoyt.droidtty.shade.Box.top("toggles", 20)
-        assertEquals(20, top.length)
-        assertEquals("+-- toggles -------+", top)
-        assertEquals("+------------------+", space.oiupoyt.droidtty.shade.Box.bottom(20))
-        assertEquals(10, space.oiupoyt.droidtty.shade.Box.top("a very long title indeed", 10).length)
+    fun skipsWithADoubleTapByDefaultAndRoundTrips() {
+        assertTrue(CoverPrefs().skipOnDoubleTap)
+        val off = CoverPrefs(skipOnDoubleTap = false)
+        assertEquals(off, CoverPrefs.fromJson(off.toJson()))
     }
 
     @Test
-    fun sliderShowsTheLevel() {
-        assertEquals("[=====-----]", space.oiupoyt.droidtty.shade.Box.slider(0.5f, 10))
-        assertEquals("[----------]", space.oiupoyt.droidtty.shade.Box.slider(-1f, 10))
-        assertEquals("[==========]", space.oiupoyt.droidtty.shade.Box.slider(2f, 10))
-    }
-}
-
-class ShadeAndSkipPrefsTest {
-
-    @Test
-    fun defaultsShowEverythingAndSkipWithADoubleTap() {
-        val d = CoverPrefs()
-        assertTrue(d.skipOnDoubleTap)
-        assertEquals(space.oiupoyt.droidtty.data.ShadeSection.entries, d.shadeSections)
-        assertEquals(CoverPrefs.DEFAULT_TOGGLES, d.shadeToggles)
-        assertTrue(d.shadeCloseOnOpen)
-    }
-
-    @Test
-    fun roundTripsAndDropsUnknownSections() {
-        val p = CoverPrefs(
-            skipOnDoubleTap = false,
-            shadeSections = listOf(space.oiupoyt.droidtty.data.ShadeSection.NOTIFICATIONS, space.oiupoyt.droidtty.data.ShadeSection.TOGGLES),
-            shadeToggles = listOf("TORCH", "WIFI"),
-            shadeRows = listOf("bat"),
-            shadeCloseOnOpen = false,
-        )
-        assertEquals(p, CoverPrefs.fromJson(p.toJson()))
-        val odd = CoverPrefs.fromJson("""{"shadeSections":["TOGGLES","NOPE","TOGGLES"]}""")
-        assertEquals(listOf(space.oiupoyt.droidtty.data.ShadeSection.TOGGLES), odd.shadeSections)
-    }
-
-    @Test
-    fun everyDefaultToggleExists() {
-        val names = space.oiupoyt.droidtty.shade.Toggle.entries.map { it.name }.toSet()
-        CoverPrefs.DEFAULT_TOGGLES.forEach { assertTrue(it, it in names) }
+    fun settingsSavedWithTheOldShadeStillLoad() {
+        val old = """{"lockPreset":"DOS","shade":true,"shadeSections":["TOGGLES"],"shadeTakeover":false}"""
+        assertEquals(LockPreset.DOS, CoverPrefs.fromJson(old).lockPreset)
     }
 }
 
@@ -557,13 +522,6 @@ class ArtGridTest {
             assertEquals("$look rows differ in width", 1, art.map { it.text.length }.toSet().size)
             assertTrue("$look art not centred", art.all { it.align == LineAlign.CENTER })
         }
-    }
-
-    @Test
-    fun shadeCutoutDefaultsOnAndRoundTrips() {
-        assertTrue(CoverPrefs().shadeBelowCutout)
-        val off = CoverPrefs(shadeBelowCutout = false)
-        assertEquals(off, CoverPrefs.fromJson(off.toJson()))
     }
 }
 
@@ -595,47 +553,6 @@ class RealClockTest {
         assertEquals(0L, AodFaces.animTime(0))
         assertTrue(AodFaces.animTime(wall) in 0 until 3_600_000L)
         assertTrue(AodFaces.animTime(-5) in 0 until 3_600_000L)
-    }
-}
-
-class ShadeDetectorTest {
-
-    @Test
-    fun aPullWhileUnlockedCounts() {
-        val d = ShadeDetector()
-        assertFalse(d.opened(open = false, unlocked = true, now = 10_000))
-        assertTrue(d.opened(open = true, unlocked = true, now = 10_100))
-    }
-
-    @Test
-    fun onlyTheChangeCountsNotEveryEventWhileOpen() {
-        val d = ShadeDetector()
-        assertTrue(d.opened(true, true, 10_000))
-        assertFalse(d.opened(true, true, 10_050))
-        assertFalse(d.opened(true, true, 10_100))
-    }
-
-    @Test
-    fun fingerprintUnlockDoesntCount() {
-        // Locked: the keyguard (same window as the shade) is up. Unlocking flips the lock first,
-        // and the window list still shows it for a moment.
-        val d = ShadeDetector()
-        assertFalse(d.opened(open = true, unlocked = false, now = 20_000))
-        d.lockEvent(20_100) // USER_PRESENT
-        assertFalse(d.opened(open = true, unlocked = true, now = 20_150))
-        assertFalse(d.opened(open = false, unlocked = true, now = 20_400))
-        // Even if the window flickers back during the unlock animation.
-        assertFalse(d.opened(open = true, unlocked = true, now = 20_600))
-        assertFalse(d.opened(open = false, unlocked = true, now = 20_700))
-        // A real pull later is still caught.
-        assertTrue(d.opened(open = true, unlocked = true, now = 25_000))
-    }
-
-    @Test
-    fun takeoverCanBeSwitchedOff() {
-        assertTrue(CoverPrefs().shadeTakeover)
-        val off = CoverPrefs(shadeTakeover = false)
-        assertEquals(off, CoverPrefs.fromJson(off.toJson()))
     }
 }
 

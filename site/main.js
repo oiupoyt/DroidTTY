@@ -107,7 +107,7 @@
 
   // ---- screen tabs: the stage phone turns around to the chosen screen ----
   const NOTES = {
-    home: "home: a real screenshot, recoloured to the colour you picked. pinned apps as text in front of the live readout; swipe up for the drawer, down for the shade.",
+    home: "home: a real screenshot, recoloured to the colour you picked. pinned apps as text in front of the live readout; swipe up for the drawer, down for android's notifications.",
     drawer: "app drawer: type and it narrows by prefix, initials or any part of the name; a single match opens by itself.",
     aod: "always-on display: playing the app's own frames. it cycles through a few of the 19 looks.",
     boot: "boot: what plays when the screen turns on while locked. these are the app's real boot frames.",

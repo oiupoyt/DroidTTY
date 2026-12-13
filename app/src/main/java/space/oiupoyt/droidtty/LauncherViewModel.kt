@@ -133,7 +133,7 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     /** Completed once the saved settings have reached [prefs] and [monitor] (they start as defaults). */
     private val settingsLoaded = CompletableDeferred<Unit>()
 
-    val shizuku = ShizukuBridge(app).also { ShizukuBridge.current = it }
+    val shizuku = ShizukuBridge(app)
     val engine = LogEngine(
         app, prefs, monitor, apps, shizuku,
         onShizukuTip = { updateMonitor { it.copy(shizukuTip = true) } },

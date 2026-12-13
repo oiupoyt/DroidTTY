@@ -52,9 +52,6 @@ data class Placement(
     }
 }
 
-/** The parts of DroidTTY's notification shade, in the order they show. */
-enum class ShadeSection { READOUT, TOGGLES, LEVELS, MEDIA, NOTIFICATIONS }
-
 /** The own lock's keypad: across the screen, or narrower on one side for one-handed use. */
 enum class KeypadLayout { FULL, LEFT, CENTER, RIGHT }
 
@@ -70,7 +67,7 @@ enum class LockPreset { ARCH, BOOTLINE, BIOS, DOS, LOGIN, GRUB, C64, PANIC, SSH,
  */
 enum class LockScreenMode { OFF, COVER, OWN }
 
-/** Always-on display, lock screen and notification shade. */
+/** Always-on display and lock screen. */
 data class CoverPrefs(
     val aodMode: AodMode = AodMode.OFF,
     val aodLook: AodLook = AodLook.CLOCK,
@@ -80,8 +77,6 @@ data class CoverPrefs(
     val aodMinBattery: Int = 20,
     val lockScreen: LockScreenMode = LockScreenMode.OFF,
     val lockPreset: LockPreset = LockPreset.ARCH,
-    /** DroidTTY's shade opens from a swipe down on the status bar and on home. */
-    val shade: Boolean = false,
     /** Text size multiplier for the always-on display. */
     val aodScale: Float = 1f,
     /** Screen brightness while it shows, in percent. */
@@ -101,39 +96,20 @@ data class CoverPrefs(
     val shuffleKeypad: Boolean = false,
     /** A double tap skips a lock preset's animation to its last screen. */
     val skipOnDoubleTap: Boolean = true,
-    /** Shade parts shown, top to bottom; a part left out is hidden. */
-    val shadeSections: List<ShadeSection> = ShadeSection.entries,
-    /** Quick toggles shown, by name, in order; unknown names are skipped. */
-    val shadeToggles: List<String> = DEFAULT_TOGGLES,
-    /** Readout rows at the top of the shade (ids from ProbeCatalog). */
-    val shadeRows: List<String> = listOf("bat", "net", "mem", "up"),
-    /** Close the shade after opening a notification or a settings panel. */
-    val shadeCloseOnOpen: Boolean = true,
-    /** Start the shade below the camera hole (display cutout), so no text sits behind it. */
-    val shadeBelowCutout: Boolean = true,
-    /** When Android's own shade opens anyway, close it and open DroidTTY's instead. */
-    val shadeTakeover: Boolean = true,
 ) {
-    /** The foreground service hears screen on/off for these; the own lock and shade use the accessibility service. */
+    /** The foreground service hears screen on/off for these; the own lock uses the accessibility service. */
     val needsService: Boolean get() = aodMode != AodMode.OFF || lockScreen == LockScreenMode.COVER
 
     fun toJson(): String = JSONObject()
         .put("aodMode", aodMode.name).put("aodLook", aodLook.name)
         .put("aodRows", JSONArray(aodRows)).put("aodMinBattery", aodMinBattery)
         .put("lockScreen", lockScreen.name).put("lockPreset", lockPreset.name)
-        .put("shade", shade)
         .put("aodScale", aodScale.toDouble()).put("aodBrightness", aodBrightness)
         .put("aodPlace", aodPlace.toJson()).put("aodColor", aodColor.name)
         .put("aodShift", aodShift).put("aodTimeoutMin", aodTimeoutMin)
         .put("lockPlace", lockPlace.toJson()).put("keypad", keypad.name).put("keypadLift", keypadLift)
         .put("shuffleKeypad", shuffleKeypad)
         .put("skipOnDoubleTap", skipOnDoubleTap)
-        .put("shadeSections", JSONArray(shadeSections.map { it.name }))
-        .put("shadeToggles", JSONArray(shadeToggles))
-        .put("shadeRows", JSONArray(shadeRows))
-        .put("shadeCloseOnOpen", shadeCloseOnOpen)
-        .put("shadeBelowCutout", shadeBelowCutout)
-        .put("shadeTakeover", shadeTakeover)
         .toString()
 
     companion object {
@@ -143,8 +119,6 @@ data class CoverPrefs(
         val BRIGHTNESS = listOf(1, 2, 5, 10, 20, 40)
         val TIMEOUTS = listOf(0, 1, 5, 15, 30, 60)
         const val STEP_LIFT = 16
-        /** The shade's toggles before anyone picks: everything Android has a quick setting for. */
-        val DEFAULT_TOGGLES = listOf("WIFI", "BLUETOOTH", "DATA", "AIRPLANE", "LOCATION", "DND", "TORCH", "ROTATE", "HOTSPOT", "NFC", "SAVER", "DARK")
         val RANGE_LIFT = 0..240
 
         fun fromJson(s: String?): CoverPrefs {
@@ -160,7 +134,6 @@ data class CoverPrefs(
                 aodMinBattery = o.optInt("aodMinBattery", d.aodMinBattery).coerceIn(MIN_BATTERY_LOW, MIN_BATTERY_HIGH),
                 lockScreen = enumOr(o.optString("lockScreen"), legacy),
                 lockPreset = enumOr(o.optString("lockPreset"), d.lockPreset),
-                shade = o.optBoolean("shade", d.shade),
                 aodScale = o.optDouble("aodScale", d.aodScale.toDouble()).toFloat().coerceIn(SCALES.first(), SCALES.last()),
                 aodBrightness = o.optInt("aodBrightness", d.aodBrightness).coerceIn(1, 100),
                 // 0.4.1 saved only the vertical position, as "aodPosition".
@@ -176,18 +149,8 @@ data class CoverPrefs(
                 keypadLift = o.optInt("keypadLift", d.keypadLift).coerceIn(RANGE_LIFT),
                 shuffleKeypad = o.optBoolean("shuffleKeypad", d.shuffleKeypad),
                 skipOnDoubleTap = o.optBoolean("skipOnDoubleTap", d.skipOnDoubleTap),
-                shadeSections = strings(o, "shadeSections")?.mapNotNull { n -> ShadeSection.entries.firstOrNull { it.name == n } }?.distinct()
-                    ?: d.shadeSections,
-                shadeToggles = strings(o, "shadeToggles")?.distinct() ?: d.shadeToggles,
-                shadeRows = strings(o, "shadeRows")?.distinct() ?: d.shadeRows,
-                shadeCloseOnOpen = o.optBoolean("shadeCloseOnOpen", d.shadeCloseOnOpen),
-                shadeBelowCutout = o.optBoolean("shadeBelowCutout", d.shadeBelowCutout),
-                shadeTakeover = o.optBoolean("shadeTakeover", d.shadeTakeover),
             )
         }
-
-        private fun strings(o: JSONObject, key: String): List<String>? =
-            o.optJSONArray(key)?.let { a -> (0 until a.length()).map { a.optString(it) }.filter { it.isNotBlank() } }
 
         private inline fun <reified E : Enum<E>> enumOr(name: String, default: E): E =
             runCatching { enumValueOf<E>(name) }.getOrDefault(default)

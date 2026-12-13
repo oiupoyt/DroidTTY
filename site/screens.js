@@ -45,7 +45,7 @@
       '<div class="s-dim">long-press home to open</div>' +
       '<div class="s-sec"># start here</div>' + row("get started", "all set ›") +
       '<div class="s-sec"># screens</div>' +
-      row("appearance", "presets · fonts ›") + row("always-on, lock, shade", "neofetch ›") +
+      row("appearance", "presets · fonts ›") + row("always-on, lock screen", "neofetch ›") +
       row("log", "11 rows ›") + row("shizuku", "connected ›") +
       '<div class="s-sec"># presets</div>' +
       '<div class="s-preset on">* &gt; GREEN P1<i>aod neofetch · lock arch linux</i></div>' +

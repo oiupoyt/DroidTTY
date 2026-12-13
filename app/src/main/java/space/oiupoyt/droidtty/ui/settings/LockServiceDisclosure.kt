@@ -34,11 +34,11 @@ fun LockServiceDisclosure(onAgree: () -> Unit, onDismiss: () -> Unit) {
                     "droidtty uses android's accessibility service for this. it isn't an accessibility tool for people " +
                         "with disabilities; it needs the api to:",
                 )
-                Note("* draw the always-on display, the lock screens and its notification shade over other apps and over the lock screen")
+                Note("* draw the always-on display and the lock screens over other apps and over the lock screen")
                 Note("* turn the screen off when you double-tap home")
                 Note(
-                    "* see which kind of window opened and how big it is (android's own shade, or an app opening over " +
-                        "droidtty's lock), to close it or put the lock back",
+                    "* while droidtty's own pin lock is up, see which kind of window opened and how big it is " +
+                        "(android's own shade, or an app opening over the lock), to close it or put the lock back",
                 )
                 Note("* while droidtty's own pin lock is up, block the home, back, recents, search, assistant and camera keys")
                 Note(

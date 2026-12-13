@@ -5,8 +5,6 @@ import android.graphics.PixelFormat
 import android.os.Build
 import android.util.Log
 import android.view.Gravity
-import android.view.KeyEvent
-import android.view.View
 import android.view.WindowManager
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.ComposeView
@@ -27,8 +25,6 @@ import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 class OverlayWindow(
     private val context: Context,
     private val name: String,
-    /** Called on the back key while this window has focus. */
-    private val onBack: (() -> Unit)? = null,
     private val content: @Composable () -> Unit,
 ) : LifecycleOwner, SavedStateRegistryOwner {
 
@@ -58,17 +54,6 @@ class OverlayWindow(
             setViewTreeLifecycleOwner(this@OverlayWindow)
             setViewTreeSavedStateRegistryOwner(this@OverlayWindow)
             setContent(content)
-            onBack?.let { back ->
-                isFocusableInTouchMode = true
-                setOnKeyListener { _, code, event ->
-                    if (code == KeyEvent.KEYCODE_BACK && event.action == KeyEvent.ACTION_UP) {
-                        back()
-                        true
-                    } else {
-                        code == KeyEvent.KEYCODE_BACK
-                    }
-                }
-            }
         }
         try {
             wm.addView(fresh, params)
@@ -94,8 +79,6 @@ class OverlayWindow(
         hide()
         registry.currentState = Lifecycle.State.DESTROYED
     }
-
-    val rootView: View? get() = view
 
     companion object {
         private const val TAG = "OverlayWindow"
@@ -126,22 +109,6 @@ class OverlayWindow(
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                     layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
                 }
-            }
-        }
-
-        /** A transparent strip along the top edge that catches the swipe down for DroidTTY's shade. */
-        fun topStrip(heightPx: Int): WindowManager.LayoutParams = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.MATCH_PARENT,
-            heightPx,
-            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
-                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-            PixelFormat.TRANSLUCENT,
-        ).apply {
-            gravity = Gravity.TOP or Gravity.START
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
             }
         }
     }

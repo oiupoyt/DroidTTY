@@ -43,7 +43,6 @@ import androidx.lifecycle.repeatOnLifecycle
 import space.oiupoyt.droidtty.LauncherViewModel
 import space.oiupoyt.droidtty.Screen
 import space.oiupoyt.droidtty.apps.AppEntry
-import space.oiupoyt.droidtty.cover.CoverHost
 import space.oiupoyt.droidtty.data.EntryStyle
 import space.oiupoyt.droidtty.data.HAlign
 import space.oiupoyt.droidtty.data.StyleElement
@@ -79,16 +78,7 @@ fun HomeScreen(vm: LauncherViewModel, haze: HazeState) {
     val onSwipe: (Swipe) -> Unit = { dir ->
         when (dir) {
             Swipe.UP -> vm.screen = Screen.DRAWER
-            // DroidTTY's own shade when it's on and the lock service can draw it.
-            Swipe.DOWN -> {
-                val opened = vm.cover.value.shade && CoverHost.active?.openShade() == true
-                if (!opened) {
-                    if (vm.cover.value.shade && CoverHost.active == null) {
-                        Toast.makeText(context, "droidtty shade needs the lock service · settings › screen", Toast.LENGTH_SHORT).show()
-                    }
-                    SystemActions.expandNotifications(context)
-                }
-            }
+            Swipe.DOWN -> SystemActions.expandNotifications(context)
             Swipe.LEFT -> currentPrefs.swipeLeft?.let(vm::launch)
             Swipe.RIGHT -> currentPrefs.swipeRight?.let(vm::launch)
         }

@@ -1,6 +1,9 @@
 // droidtty.oiupoyt.space: the static site in site/, plus /version.json read live from the
-// latest GitHub release, so the download section always names the version that's out.
+// latest GitHub release, so the download section always names the version that's out,
+// and the README's badges (badges.js).
 // Browsers can't fetch GitHub's copy themselves (no CORS header on the redirect).
+
+import { badge } from "./badges.js";
 
 const RELEASE = "https://github.com/oiupoyt/DroidTTY/releases/download/latest/version.json";
 const FRESH_S = 300; // a new release shows within five minutes
@@ -9,6 +12,7 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.pathname === "/version.json") return version(request, env, ctx);
+    if (url.pathname.startsWith("/badge/")) return badge(request, ctx);
     return env.ASSETS.fetch(request);
   },
 };

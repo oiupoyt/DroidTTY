@@ -1,0 +1,1 @@
+DroidTTY's own notification shade is gone. Swiping down on home opens Android's notifications again, and the own PIN lock still keeps Android's shade closed while locked.

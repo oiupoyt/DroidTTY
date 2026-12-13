@@ -42,13 +42,13 @@ generates its own key instead, a Play install and a GitHub install can't update 
 
 ### Accessibility API (`BIND_ACCESSIBILITY_SERVICE`, not an accessibility tool)
 
-> DroidTTY is a home screen (launcher) with its own always-on display, lock screens and
-> notification shade. Its accessibility service ("lock service") is used to: draw the
-> always-on display, lock screens and shade over other apps and over the lock screen; turn
-> the screen off when the user double-taps the home screen (GLOBAL_ACTION_LOCK_SCREEN);
-> detect from window events when Android's notification shade or another app opens, using
-> only the window's type and size, to close it or restore the lock; and, while the app's own
-> PIN lock is shown, block the home, back, recents, search, assistant and camera keys. It
+> DroidTTY is a home screen (launcher) with its own always-on display and lock screens.
+> Its accessibility service ("lock service") is used to: draw the always-on display and
+> lock screens over other apps and over the lock screen; turn the screen off when the user
+> double-taps the home screen (GLOBAL_ACTION_LOCK_SCREEN); while the app's own PIN lock is
+> shown, detect from window events when Android's notification shade or another app opens,
+> using only the window's type and size, to close it and restore the lock; and block the
+> home, back, recents, search, assistant and camera keys. It
 > does not read screen content or typed text, and no data from it is stored or transmitted.
 > No public API offers these together: overlays over the keyguard and global actions require
 > an accessibility service. Before the user is sent to the accessibility setting, the app

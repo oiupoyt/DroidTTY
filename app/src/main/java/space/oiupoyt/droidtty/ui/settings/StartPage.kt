@@ -48,7 +48,7 @@ fun StartPage(vm: LauncherViewModel, open: (Page) -> Unit) {
     Link("presets", "${Presets.builtIn.size} to choose from ›") { open(Page.Appearance) }
 
     Section("next")
-    Link("always-on display, lock screen, shade", "›") { open(Page.Cover) }
+    Link("always-on display, lock screen", "›") { open(Page.Cover) }
     Link("what the log shows", "›") { open(Page.Log) }
 }
 
@@ -56,10 +56,10 @@ private fun steps(context: Context, vm: LauncherViewModel, requestLock: () -> Un
     Step("home app", "droidtty as your home screen", SystemActions.isDefaultLauncher(context)) { Grants.homeApp(it) },
     Step(
         "lock service",
-        "always-on display, lock screens, the shade and double-tap to lock",
+        "always-on display, lock screens and double-tap to lock",
         CoverHost.available,
     ) { requestLock() },
-    Step("notification access", "notifications in the shade and log, what's playing", NotifLog.connected) { Grants.notificationAccess(it) },
+    Step("notification access", "notifications in the log, what's playing", NotifLog.connected) { Grants.notificationAccess(it) },
     Step("usage access", "screen time, app switches, data used", vm.engine.usage.hasAccess()) { Grants.usageAccess(it) },
     Step(
         "unrestricted battery",

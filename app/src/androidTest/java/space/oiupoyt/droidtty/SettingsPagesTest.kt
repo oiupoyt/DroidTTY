@@ -21,7 +21,7 @@ class SettingsPagesTest(private val name: String) {
         // First word of each title Page.byName accepts.
         @JvmStatic
         @Parameterized.Parameters(name = "page={0}")
-        fun names() = listOf("log", "appearance", "about", "crt", "shizuku", "screen", "notification", "get")
+        fun names() = listOf("log", "appearance", "about", "crt", "shizuku", "screen", "get")
     }
 
     @get:Rule

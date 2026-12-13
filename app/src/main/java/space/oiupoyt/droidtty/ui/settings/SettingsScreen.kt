@@ -64,12 +64,11 @@ sealed interface Page {
     data object Crt : Page { override val title = "crt effects" }
     data object Shizuku : Page { override val title = "shizuku" }
     data object Cover : Page { override val title = "screen" }
-    data object Shade : Page { override val title = "notification shade" }
     data object Start : Page { override val title = "get started" }
 
     companion object {
         /** Top-level pages by name, for `--es page <name>`. */
-        fun byName(name: String): Page? = listOf(Log, Appearance, About, Crt, Shizuku, Cover, Shade, Start)
+        fun byName(name: String): Page? = listOf(Log, Appearance, About, Crt, Shizuku, Cover, Start)
             .firstOrNull { it.title.substringBefore(' ') == name.lowercase() }
     }
 }
@@ -103,8 +102,7 @@ fun SettingsScreen(vm: LauncherViewModel) {
                     Page.About -> AboutPage(vm.updates)
                     Page.Crt -> CrtPage(vm)
                     Page.Shizuku -> ShizukuPage(vm)
-                    Page.Cover -> CoverPage(vm, open)
-                    Page.Shade -> ShadePage(vm)
+                    Page.Cover -> CoverPage(vm)
                     Page.Start -> StartPage(vm, open)
                 }
             }
@@ -119,9 +117,8 @@ private fun coverSummary(c: CoverPrefs): String {
     val parts = listOfNotNull(
         c.aodMode.takeIf { it != AodMode.OFF }?.let { "aod ${it.title()}" },
         c.lockPreset.takeIf { c.lockScreen != LockScreenMode.OFF }?.let { "lock ${it.title()}" },
-        "shade".takeIf { c.shade },
     )
-    return parts.joinToString(" · ").ifEmpty { "always-on display · lock screen · shade" }
+    return parts.joinToString(" · ").ifEmpty { "always-on display · lock screen" }
 }
 
 @Composable
@@ -159,7 +156,7 @@ private fun RootPage(vm: LauncherViewModel, open: (Page) -> Unit) {
 
     Section("screens")
     Link("appearance", "setups · fonts · colours ›") { open(Page.Appearance) }
-    Link("always-on, lock screen, shade", coverSummary(cover) + " ›") { open(Page.Cover) }
+    Link("always-on display, lock screen", coverSummary(cover) + " ›") { open(Page.Cover) }
     Link("log", "${prefs.logRows.size} rows ›") { open(Page.Log) }
     Link("shizuku", (if (monitor.shizuku) shizuku.label else "off · optional") + " ›") { open(Page.Shizuku) }
 

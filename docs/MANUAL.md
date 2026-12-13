@@ -27,7 +27,7 @@ The home screen has three layers: the **log** in the background, an optional **c
 | Gesture | Does |
 |---|---|
 | Swipe up | Open the app drawer |
-| Swipe down | Open the notification shade |
+| Swipe down | Open Android's notifications |
 | Swipe left / right | Open the app you assigned (settings › gestures) |
 | Double-tap empty space | Lock the screen (needs the lock service, see below) |
 | Long-press empty space | Open settings |
@@ -253,11 +253,11 @@ Settings › *lock screen*:
 
 Android's own clock and notifications are drawn on top. Only the lock screen is changed; the home screen is always DroidTTY's own drawing.
 
-### Always-on display, lock screen and shade
+### Always-on display and lock screen
 
 Settings › *screen*. All are off by default.
 
-**Access.** Turn on DroidTTY's *lock service* (Android's accessibility settings; settings › screen links there). It draws these screens above Android's lock screen and status bar, wakes the screen and reads no screen content. The own lock and the shade need it. Without it, the always-on display and boot screen fall back to *display over other apps* and a small foreground service, which some phones (Nothing OS among them) stop or don't let wake the screen. On Android 13+ an app installed from an APK has the lock service greyed out until you open DroidTTY's app info › ⋮ › *Allow restricted settings*.
+**Access.** Turn on DroidTTY's *lock service* (Android's accessibility settings; settings › screen links there). It draws these screens above Android's lock screen and status bar, wakes the screen and reads no screen content. The own lock needs it. Without it, the always-on display and boot screen fall back to *display over other apps* and a small foreground service, which some phones (Nothing OS among them) stop or don't let wake the screen. On Android 13+ an app installed from an APK has the lock service greyed out until you open DroidTTY's app info › ⋮ › *Allow restricted settings*.
 
 **Always-on display.** After you turn the screen off, DroidTTY turns it back on at very low brightness with one of nine looks, drawn in your theme:
 
@@ -303,16 +303,6 @@ Every value comes from the phone; one it can't read is left out. Taps during the
 **Placement.** The always-on display and the lock screen each have their own: *vertical* (top, middle, bottom; the lock screen also offers *preset's own*, where boot logs scroll up from the bottom and menus sit in the middle), *horizontal* (left, centre, right; the text moves as one block, so columns stay lined up), *nudge up / down* in 16 dp steps, *nudge left / right* in 8 dp steps and the *side margin*. The own lock adds *keypad*: full width, left hand, right hand or narrow and centred, and *keypad height* to lift it off the bottom edge.
 
 **Status bar clock.** Settings › home › *android status bar* hides Android's status bar, clock included, while the home screen shows (swipe down from the top edge to see it for a moment). With Shizuku connected, *status-bar clock (everywhere)* removes just the clock from the status bar in every app, through the same setting Android's System UI tuner uses.
-
-**Notification shade.** DroidTTY's own shade, in ASCII boxes:
-
-- **readout**: battery, network, memory and uptime rows.
-- **toggles**: Wi-Fi, Bluetooth, mobile data, airplane, location, do not disturb, torch, rotation, hotspot, NFC, battery saver and dark mode. `[x]` on, `[ ]` off, `[?]` when Android won't say (hotspot without Shizuku).
-- **bluetooth devices**: paired devices, connected first, with the battery they report; tap to connect or disconnect (with Shizuku; otherwise Bluetooth settings open).
-- **wi-fi networks**: the last scan's networks with signal bars, `#` for secured; a tap opens Android's Wi-Fi panel to join with the saved password.
-- **levels**: brightness and media, ring and alarm volume as `[=====-----]` sliders. Drag along one or tap a spot. Brightness and *auto brightness* need Shizuku (apps can't change them otherwise); volume works without.
-- **playing**: what's playing, with previous/play/next.
-- **notifications**: grouped by app. Tap one to expand its full text or messages, then `[open]`, its own buttons, `[reply]` (type and send in place), `[snooze 15m]`, `[snooze 1h]`; `[x]` dismisses, `[clear all]` clears. It opens from a swipe down that starts on the status bar (with the lock service; not while locked) or from a swipe down on home. When Android's own shade wins the swipe anyway (its gesture is handled before any app sees the touch), DroidTTY closes it and opens its own in its place, so a flash of Android's shade can show for a moment. `[system shade]` lets Android's stay open for 30 seconds. With Shizuku connected the toggles and brightness switch directly; without it a toggle opens Android's panel for it (the torch always switches directly). Replies typed into a notification aren't offered. `[system shade]` opens Android's own. Swipe up or `[close]` to close it.
 
 ## 9. Battery use
 

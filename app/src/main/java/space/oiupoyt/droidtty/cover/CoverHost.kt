@@ -20,26 +20,14 @@ import android.os.SystemClock
 import android.provider.MediaStore
 import android.provider.Settings
 import android.view.KeyEvent
-import android.view.WindowInsets
-import android.view.WindowManager
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalDensity
 import androidx.core.content.ContextCompat
 import space.oiupoyt.droidtty.data.CoverPrefs
 import space.oiupoyt.droidtty.data.LockScreenMode
 import space.oiupoyt.droidtty.data.Presets
 import space.oiupoyt.droidtty.data.SettingsStore
-import space.oiupoyt.droidtty.shade.ShadeContent
-import space.oiupoyt.droidtty.shade.Toggles
-import space.oiupoyt.droidtty.monitor.ShizukuBridge
 import space.oiupoyt.droidtty.system.CrashGuard
 import space.oiupoyt.droidtty.system.SystemActions
 import space.oiupoyt.droidtty.ui.rememberStyled
@@ -51,7 +39,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 /**
- * Draws the always-on display, lock cover, own lock and shade as accessibility
+ * Draws the always-on display, lock cover and own lock as accessibility
  * overlays from inside the lock service. Overlays sit above Android's lock screen
  * and status bar, turn the screen on reliably and show no launch splash. While
  * this runs it owns the screen events; [ScreenService] only steps in without it.
@@ -65,8 +53,6 @@ class CoverHost(private val service: AccessibilityService) {
     private val power = service.getSystemService(PowerManager::class.java)
     private val sensors = service.getSystemService(SensorManager::class.java)
     private val main = Handler(Looper.getMainLooper())
-    private var togglesMade: Toggles? = null
-    private val toggles: Toggles get() = togglesMade ?: Toggles(service) { ShizukuBridge.current }.also { togglesMade = it }
 
     // Snapshot state, so the overlays recompose when settings load or change.
     private var prefs by mutableStateOf(CoverPrefs())
@@ -100,50 +86,15 @@ class CoverHost(private val service: AccessibilityService) {
         }
     }
 
-    private val shade = OverlayWindow(service, "shade", onBack = { closeShade() }) {
-        val styled = rememberStyled(theme, 0)
-        val inset = with(LocalDensity.current) { topInsetPx().toDp() }
-        ShadeContent(styled, toggles, close = ::closeShade, systemShade = ::systemShadeOnPurpose, prefs = prefs, topInset = inset)
-    }
-    private val strip = OverlayWindow(service, "shade strip") {
-        // A downward pull that starts on the status bar opens the shade.
-        Box(
-            Modifier.fillMaxSize().pointerInput(Unit) {
-                awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false)
-                    var opened = false
-                    do {
-                        val event = awaitPointerEvent()
-                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                        if (!opened && change.position.y - down.position.y > PULL_PX) {
-                            opened = true
-                            openShade()
-                        }
-                        if (opened) change.consume()
-                    } while (change.pressed)
-                }
-            },
-        )
-    }
-
     private val events = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             when (intent.action) {
-                Intent.ACTION_SCREEN_OFF -> {
-                    shadeDetector.lockEvent(SystemClock.elapsedRealtime())
-                    screenOff()
-                }
-                Intent.ACTION_SCREEN_ON -> {
-                    shadeDetector.lockEvent(SystemClock.elapsedRealtime())
-                    screenOn()
-                }
+                Intent.ACTION_SCREEN_OFF -> screenOff()
+                Intent.ACTION_SCREEN_ON -> screenOn()
                 Intent.ACTION_USER_PRESENT -> {
-                    shadeDetector.lockEvent(SystemClock.elapsedRealtime())
                     CoverState.suppressed = false
                     CoverState.lastUnlock = System.currentTimeMillis()
                     if (mode == Mode.COVER) hideScreen()
-                    // The shade's status-bar strip only exists while unlocked: bring it back now.
-                    syncStrip()
                 }
             }
         }
@@ -198,7 +149,6 @@ class CoverHost(private val service: AccessibilityService) {
                     val f = java.io.File(service.noBackupFilesDir, OWN_ON_FILE)
                     if (c.lockScreen == LockScreenMode.OWN) f.writeText("1") else f.delete()
                 }
-                syncStrip()
                 // The own lock was just switched on: it starts with the next screen off, not mid-use.
                 if (was.lockScreen == LockScreenMode.OWN && c.lockScreen != LockScreenMode.OWN && mode == Mode.OWN) ownUnlocked()
             }
@@ -209,16 +159,13 @@ class CoverHost(private val service: AccessibilityService) {
 
     fun stop() {
         if (active === this) active = null
-        // Pending pocket, timeout and takeover callbacks would act on windows that are gone.
+        // Pending pocket and timeout callbacks would act on windows that are gone.
         main.removeCallbacksAndMessages(null)
         runCatching { service.unregisterReceiver(events) }
         sensors.unregisterListener(proximity)
         screen.destroy()
-        shade.destroy()
-        strip.destroy()
         releaseWake()
         scope.cancel()
-        togglesMade?.close()
     }
 
     private fun phone(): PhoneNow {
@@ -243,8 +190,6 @@ class CoverHost(private val service: AccessibilityService) {
     // --- screen events ---
 
     private fun screenOff() {
-        closeShade()
-        if (strip.isShown) strip.hide()
         val t = SystemClock.elapsedRealtime()
         val wasAod = mode == Mode.AOD
         if (prefs.lockScreen == LockScreenMode.OWN && pins.isSet) lockOwn(show = false)
@@ -385,11 +330,7 @@ class CoverHost(private val service: AccessibilityService) {
      */
     fun windowChanged(pkg: String?, className: String? = null) {
         if (pkg == null || pkg == service.packageName) return
-        if (!ownLocked) {
-            // Another app came up: the shade is above everything, so it goes.
-            if (pkg != SYSTEM_UI && shade.isShown) closeShade()
-            return
-        }
+        if (!ownLocked) return
         val call = pkg in CALL_PACKAGES || phone().inCall
         when (ScreenPolicy.guard(ownLocked, screen.isShown, pkg == SYSTEM_UI, call)) {
             ScreenPolicy.Guard.IGNORE -> return
@@ -406,46 +347,14 @@ class CoverHost(private val service: AccessibilityService) {
         if (mode != Mode.OWN || !screen.isShown) showScreen(Mode.OWN)
     }
 
-    /**
-     * Android's shade opened (its own swipe from the top beat the strip): with
-     * DroidTTY's shade on, close Android's and open ours in its place. Skipped
-     * right after [systemShadeOnPurpose], and on the lock screen.
-     */
-    private fun takeOverShade() {
-        if (!prefs.shade || !prefs.shadeTakeover || mode != null || keyguard.isKeyguardLocked) return
-        if (SystemClock.elapsedRealtime() < systemShadeAllowedUntil) return
-        if (shade.isShown || takeoverPending) return
-        takeoverPending = true
-        // Only a shade that stays open is replaced: unlock animations show the same window briefly.
-        main.postDelayed({
-            takeoverPending = false
-            if (!shadeProbe() || keyguard.isKeyguardLocked || mode != null) return@postDelayed
-            collapseSystemShade()
-            main.postDelayed({ openShade() }, TAKEOVER_DELAY_MS)
-        }, ShadeDetector.CONFIRM_MS)
-    }
-
-    private var takeoverPending = false
-
-    /** From the window list: Android's shade is down (or just went up). */
-    private val shadeDetector = ShadeDetector()
-
-    /** Asks the lock service whether Android's shade is down right now. */
-    var shadeProbe: () -> Boolean = { false }
-
+    /** From the window list: Android's shade is down. While the own lock is up it's closed again. */
     fun windowsChanged(systemShadeOpen: Boolean) {
-        val unlocked = !keyguard.isKeyguardLocked && !ownLocked
-        val pulled = shadeDetector.opened(systemShadeOpen, unlocked, SystemClock.elapsedRealtime())
-        if (!systemShadeOpen) return
-        if (ownLocked) {
-            // Android's shade can't open over DroidTTY's own screen; this only fires when it isn't up.
-            if (ScreenPolicy.guard(ownLocked, screen.isShown, fromSystemUi = true, inCall = false) == ScreenPolicy.Guard.COLLAPSE_SHADE) {
-                collapseSystemShade()
-                relock()
-            }
-            return
+        if (!systemShadeOpen || !ownLocked) return
+        // Android's shade can't open over DroidTTY's own screen; this only fires when it isn't up.
+        if (ScreenPolicy.guard(ownLocked, screen.isShown, fromSystemUi = true, inCall = false) == ScreenPolicy.Guard.COLLAPSE_SHADE) {
+            collapseSystemShade()
+            relock()
         }
-        if (pulled) takeOverShade()
     }
 
     private fun collapseSystemShade() {
@@ -455,15 +364,6 @@ class CoverHost(private val service: AccessibilityService) {
             AccessibilityService.GLOBAL_ACTION_BACK
         }
         service.performGlobalAction(collapse)
-    }
-
-    /** "[system shade]" in ours: let Android's open for a while without being replaced. */
-    private var systemShadeAllowedUntil = 0L
-
-    fun systemShadeOnPurpose() {
-        systemShadeAllowedUntil = SystemClock.elapsedRealtime() + SYSTEM_SHADE_GRACE_MS
-        closeShade()
-        service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS)
     }
 
     /** While the own lock is up, the volume keys are left alone and nothing else gets through. */
@@ -491,69 +391,17 @@ class CoverHost(private val service: AccessibilityService) {
         releaseWake()
         mode = m
         screen.show(OverlayWindow.fullScreen(focusable = m != Mode.AOD))
-        // A swipe on the status bar must not reach Android's shade while locked.
-        syncStrip()
     }
 
     private fun hideScreen() {
         mode = null
         screen.hide()
-        syncStrip()
-    }
-
-    private fun syncStrip() {
-        val want = prefs.shade && mode == null && !ownLocked && !(keyguard.isKeyguardLocked)
-        if (want && !strip.isShown) {
-            // Exactly the status bar: an app's own toolbar under it keeps every touch.
-            strip.show(OverlayWindow.topStrip(statusBarHeight()))
-        } else if (!want && strip.isShown) {
-            strip.hide()
-        }
-    }
-
-    /** False when it can't open now (locked, or a lock or always-on screen is up). */
-    fun openShade(): Boolean {
-        if (ownLocked || mode != null || keyguard.isKeyguardLocked) return false
-        if (shade.isShown) return true
-        shade.show(OverlayWindow.fullScreen(focusable = true))
-        shade.rootView?.requestFocus()
-        return shade.isShown
-    }
-
-    fun closeShade() {
-        shade.hide()
-    }
-
-    /** How far down the status bar and the camera cutout reach, read from the display itself. */
-    private fun topInsetPx(): Int {
-        val cutout = runCatching {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                service.getSystemService(WindowManager::class.java).currentWindowMetrics.windowInsets
-                    .getInsetsIgnoringVisibility(WindowInsets.Type.displayCutout() or WindowInsets.Type.statusBars()).top
-            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                @Suppress("DEPRECATION")
-                service.getSystemService(WindowManager::class.java).defaultDisplay.cutout?.safeInsetTop ?: 0
-            } else {
-                0
-            }
-        }.getOrDefault(0)
-        return maxOf(cutout, statusBarHeight())
-    }
-
-    private fun statusBarHeight(): Int {
-        val id = service.resources.getIdentifier("status_bar_height", "dimen", "android")
-        val h = if (id > 0) service.resources.getDimensionPixelSize(id) else 0
-        return h.takeIf { it > 0 } ?: (24 * service.resources.displayMetrics.density).toInt()
     }
 
     companion object {
         private const val AOD_WAKE_LOCK_MS = 10 * 60_000L
 
         private const val OWN_ON_FILE = "lock_own_on"
-        private const val PULL_PX = 40f
-        /** Lets Android's shade start collapsing before ours goes on top. */
-        private const val TAKEOVER_DELAY_MS = 120L
-        private const val SYSTEM_SHADE_GRACE_MS = 30_000L
         private const val SYSTEM_UI = "com.android.systemui"
         private val CALL_PACKAGES = setOf("com.android.dialer", "com.google.android.dialer", "com.android.incallui", "com.android.server.telecom")
         private val BLOCKED_KEYS = setOf(
@@ -564,7 +412,7 @@ class CoverHost(private val service: AccessibilityService) {
         @Volatile var active: CoverHost? = null
             private set
 
-        /** Can DroidTTY's own lock and shade run: the lock service is on. */
+        /** Can DroidTTY's always-on display and own lock run over everything: the lock service is on. */
         val available: Boolean get() = active != null
 
         fun canDrawOverlays(context: Context) = available || Settings.canDrawOverlays(context)

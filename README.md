@@ -1,30 +1,55 @@
-# DroidTTY
+<p align="center">
+  <img src="docs/assets/banner.svg" width="100%" alt="DroidTTY: a green CRT terminal with the DroidTTY logo, a short boot sequence and the line: boot your phone like it's 1985">
+</p>
+
+<p align="center">
+  <a href="https://github.com/oiupoyt/DroidTTY/stargazers"><img src="https://droidtty.oiupoyt.space/badge/stars.svg" height="30" alt="stars"></a>
+  <a href="https://github.com/oiupoyt/DroidTTY/releases"><img src="https://droidtty.oiupoyt.space/badge/downloads.svg" height="30" alt="downloads"></a>
+  <a href="https://github.com/oiupoyt/DroidTTY/releases/latest"><img src="https://droidtty.oiupoyt.space/badge/release.svg" height="30" alt="latest release"></a>
+  <a href="https://github.com/oiupoyt/DroidTTY/actions/workflows/android.yml"><img src="https://droidtty.oiupoyt.space/badge/build.svg" height="30" alt="build status"></a>
+  <img src="https://droidtty.oiupoyt.space/badge/android.svg" height="30" alt="android 8.0 or newer">
+  <a href="LICENSE"><img src="https://droidtty.oiupoyt.space/badge/license.svg" height="30" alt="license GPL-3.0"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/oiupoyt/DroidTTY/releases/latest/download/DroidTTY.apk"><img src="https://droidtty.oiupoyt.space/badge/apk.svg" height="36" alt="download the apk"></a>
+  <a href="https://droidtty.oiupoyt.space"><img src="https://droidtty.oiupoyt.space/badge/website.svg" height="36" alt="website: droidtty.oiupoyt.space"></a>
+  <a href="docs/GALLERY.md"><img src="https://droidtty.oiupoyt.space/badge/gallery.svg" height="36" alt="gallery"></a>
+  <a href="docs/MANUAL.md"><img src="https://droidtty.oiupoyt.space/badge/manual.svg" height="36" alt="user manual"></a>
+</p>
 
 **Boot your phone like it's 1985.** A retro CRT launcher for Android.
 
 Your apps as a short list of text entries, in front of a live readout of the phone: status rows,
 process and connection tables, a scrolling event log. Around it: an always-on display with animated
-ASCII looks, lock screens that boot like a PC, and a notification shade drawn in ASCII boxes. Everything
-can be dressed as an old CRT, or left plain.
+ASCII looks and lock screens that boot like a PC. Everything can be dressed as an old CRT, or left plain.
 
 DroidTTY is a fork of [AndSni's SysReadout Launcher](https://github.com/AndSni/SysReadout-Launcher),
 which built the launcher, the log and the system monitor. This fork adds the always-on display, lock
-screens, shade and the Shizuku fallback described below.
+screens and the Shizuku fallback described below.
 
-<p>
-<img src="docs/gallery/aod/fire.gif" width="150" alt="Always-on display, doom fire: ASCII flames rising under the clock">
-<img src="docs/gallery/lock/arch.gif" width="150" alt="Lock screen, arch linux preset: GRUB, initramfs hooks, systemd units, then the login prompt">
-<img src="docs/gallery/aod/neofetch.png" width="150" alt="Always-on display, neofetch: the Arch logo beside the phone's system facts">
-<img src="docs/gallery/aod/aquarium.gif" width="150" alt="Always-on display, aquarium: ASCII fish, bubbles and seaweed">
-</p>
+<table>
+  <tr>
+    <td><img src="site/assets/shots/home-green.webp" alt="Home screen, green p1 preset: live readout behind the clock and three pinned apps"></td>
+    <td><img src="site/assets/shots/home-space.webp" alt="Home screen, deep space preset in ice blue"></td>
+    <td><img src="site/assets/shots/home-arcade.webp" alt="Home screen, arcade preset in pink and cyan pixel font"></td>
+    <td><img src="site/assets/shots/home-mono.webp" alt="Home screen, white CRT preset with curvature and scanlines"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/gallery/aod/fire.gif" alt="Always-on display, doom fire: ASCII flames rising under the clock"></td>
+    <td><img src="docs/gallery/lock/arch.gif" alt="Lock screen, arch linux preset: GRUB, initramfs hooks, systemd units, then the login prompt"></td>
+    <td><img src="docs/gallery/aod/cube.gif" alt="Always-on display, a spinning ASCII cube above the clock"></td>
+    <td><img src="docs/gallery/aod/aquarium.gif" alt="Always-on display, aquarium: ASCII fish, bubbles and seaweed"></td>
+  </tr>
+</table>
 
-**[droidtty.oiupoyt.space](https://droidtty.oiupoyt.space)**: the website, with every screen on a 3D phone, the gallery and downloads. Or [see the gallery here](docs/GALLERY.md).
+<p align="center"><sub>Top: screenshots from a phone. Bottom: the app's own frames. Every look and preset is in the <a href="docs/GALLERY.md">gallery</a>.</sub></p>
 
 ## Features
 
 **Launcher**
 - Pinned apps as text entries; a searchable drawer (prefix, initials, substring; opens a single match by itself).
-- Gestures: up for apps, down for the notification shade, left/right for an app you choose, double-tap to lock, long-press for settings.
+- Gestures: up for apps, down for Android's notifications, left/right for an app you choose, double-tap to lock, long-press for settings.
 - Hidden apps, renaming, work profiles. Android's status bar, or just its clock, can be hidden.
 - Safe mode: should it crash twice right after starting, it comes back as a plain launcher, with the crash report under settings › about.
 
@@ -49,23 +74,17 @@ screens, shade and the Shizuku fallback described below.
 **Lock screen** (10 presets)
 - Arch Linux (GRUB, initramfs hooks, systemd units, login), bootline, BIOS flash, DOS prompt, unix login, GRUB menu, Commodore 64, kernel panic, ssh login, "wake up".
 - Built from the phone's real kernel, memory, storage, network and battery; a value the phone doesn't give is left out.
-- Either over Android's lock (a tap goes straight to Android's PIN pad and fingerprint), or as DroidTTY's own PIN lock for phones with no Android lock: PBKDF2-hashed PIN, shuffled or standard keypad, escalating lockout, shake and buzz on a wrong PIN, the shade, recents and apps blocked while locked. The own lock has no fingerprint and doesn't encrypt your data; the manual says exactly what it can and can't stop.
-
-**Notification shade**
-- ASCII-boxed panels: readout rows; toggles (Wi-Fi, Bluetooth, mobile data, airplane, location, do not disturb, torch, rotation, hotspot, NFC, battery saver, dark mode); Bluetooth devices with battery and connect/disconnect; nearby Wi-Fi networks.
-- Draggable brightness with auto-brightness, and media, ring and alarm volume sliders.
-- Notifications grouped by app: expand, open, their action buttons, inline reply, snooze 15 min or 1 h, dismiss, clear all. What's playing, with transport controls.
-- With Shizuku the toggles switch directly; without it a toggle opens Android's panel for it. `[system shade]` opens Android's own.
+- Either over Android's lock (a tap goes straight to Android's PIN pad and fingerprint), or as DroidTTY's own PIN lock for phones with no Android lock: PBKDF2-hashed PIN, shuffled or standard keypad, escalating lockout, shake and buzz on a wrong PIN, Android's shade, recents and apps blocked while locked. The own lock has no fingerprint and doesn't encrypt your data; the manual says exactly what it can and can't stop.
 
 **Look**
-- 7 presets (green-phosphor and amber DOS terminals among them) plus your own; 11 bundled fonts and your own .ttf/.otf, with size, weight, spacing, case and colour per element.
+- 11 presets (green-phosphor and amber DOS terminals among them), each with a matching always-on look and lock screen, plus your own; 11 bundled fonts and your own .ttf/.otf, with size, weight, spacing, case and colour per element.
 - CRT effects: glow, scanlines, curvature, vignette, colour fringe, flicker, grain.
 
 Everything is explained in the **[user manual](docs/MANUAL.md)**.
 
 ## Install
 
-Download from [droidtty.oiupoyt.space](https://droidtty.oiupoyt.space/#download), or `DroidTTY.apk` from the [latest release](https://github.com/oiupoyt/DroidTTY/releases/latest) (also on [Forgejo](https://git.oiupoyt.space/oiupoyt/DroidTTY/releases)) and open it (allow "install unknown apps"). DroidTTY has its own app id, `space.oiupoyt.droidtty`, so it installs beside SysReadout rather than over it.
+Download from [droidtty.oiupoyt.space](https://droidtty.oiupoyt.space/#download), or `DroidTTY.apk` from the [latest release](https://github.com/oiupoyt/DroidTTY/releases/latest) (also on [Forgejo](https://git.oiupoyt.space/oiupoyt/DroidTTY/releases)) and open it (allow "install unknown apps"). DroidTTY has its own app id, `space.oiupoyt.droidtty`, so it installs beside SysReadout rather than over it. An F-Droid listing [is in review](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/59422).
 
 Then make it your home screen: **Settings › Apps › Default apps › Home app › DroidTTY**.
 
@@ -87,12 +106,12 @@ Nothing beyond the basics is used until you switch on the feature that needs it,
 | Internet | the update check (once a day, one small version file from this repo's GitHub release; off under settings › about) and the optional DNS monitor, which relays your apps' own lookups to your network's own DNS servers | update check on by default; DNS monitor only if you switch it on |
 | Install packages | installing a downloaded update; Android's installer asks first | only when you tap an update |
 | Usage access | screen time, traffic, app switches | you grant it in Android settings |
-| Notification access | notification log, the shade's notifications and media controls | you grant it in Android settings |
-| Accessibility (lock service) | double-tap to lock; draws the always-on display, lock screens and shade over other windows; watches which window opens (to replace Android's shade or guard the own lock), never window content | you enable it in Android settings |
+| Notification access | notification log and per-app table, what's playing | you grant it in Android settings |
+| Accessibility (lock service) | double-tap to lock; draws the always-on display and lock screens over other windows; while the own PIN lock is up, watches which window opens to close it, never window content | you enable it in Android settings |
 | Display over other apps | always-on display and lock cover without the lock service | you grant it in Android settings |
 | Foreground service, notifications, wake lock | the fallback screen service, and waking the screen for the always-on display | only if you switch one on |
-| Location | GPS, satellites, Wi-Fi name, nearby networks, cell tower, sunrise rows, the shade's Wi-Fi list | asked when you switch one on |
-| Phone | 5G/LTE link details, mobile data toggle state | asked when you switch it on |
+| Location | GPS, satellites, Wi-Fi name, nearby networks, cell tower, sunrise rows | asked when you switch one on |
+| Phone | 5G/LTE link details | asked when you switch it on |
 | Bluetooth connect | connected devices and their battery | asked when you switch it on |
 | Physical activity | step count | asked when you switch it on |
 | Bluetooth (Android ≤ 11) | reading whether Bluetooth is on | install-time on old Android |
@@ -108,10 +127,12 @@ No ads, no analytics, no tracking, no accounts. The daily update check downloads
 Requirements: JDK 17 or 21, Android SDK (compileSdk 36).
 
 ```sh
-./gradlew :app:assembleDebug :app:lintDebug :app:testDebugUnitTest
+./gradlew :app:assembleGithubDebug :app:lintGithubDebug :app:testGithubDebugUnitTest
 ```
 
-The Gradle root is the repository root; the app module is `app/`. The gallery's images are drawn from the app's own frame code; see [docs/GALLERY.md](docs/GALLERY.md#regenerating).
+Three builds share the code and differ only in how updates arrive: `github` (installs its own updates), `fdroid` and `play` (notify, and the store installs).
+
+The Gradle root is the repository root; the app module is `app/`. The gallery's images are drawn from the app's own frame code; see [docs/GALLERY.md](docs/GALLERY.md#regenerating). The banner comes from `tools/readme/make_banner.py`, and the badges are drawn by the website's worker (`worker/badges.js`).
 
 ### Release signing
 

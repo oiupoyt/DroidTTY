@@ -11,8 +11,8 @@ import space.oiupoyt.droidtty.cover.CoverHost
 import java.lang.ref.WeakReference
 
 /**
- * Locks the screen on a double-tap, and hosts the always-on display, lock
- * screens and shade as overlays ([CoverHost]). Listens to no events and reads
+ * Locks the screen on a double-tap, and hosts the always-on display and lock
+ * screens as overlays ([CoverHost]). Listens to no events and reads
  * no window content.
  */
 class LockService : AccessibilityService() {
@@ -21,10 +21,7 @@ class LockService : AccessibilityService() {
 
     override fun onServiceConnected() {
         instance = WeakReference(this)
-        host = CoverHost(this).also {
-            it.shadeProbe = ::systemShadeOpen
-            it.start()
-        }
+        host = CoverHost(this).also { it.start() }
     }
 
     override fun onUnbind(intent: Intent?): Boolean {

@@ -131,9 +131,9 @@ fun LockScreenMode.title() = when (this) {
     LockScreenMode.OWN -> "droidtty's own pin lock"
 }
 
-/** Always-on display, lock screen and shade: what each does, the access they need, and the looks. */
+/** Always-on display and lock screen: what each does, the access they need, and the looks. */
 @Composable
-fun CoverPage(vm: LauncherViewModel, open: (Page) -> Unit = {}) {
+fun CoverPage(vm: LauncherViewModel) {
     val context = LocalContext.current
     val c by vm.cover.collectAsState()
     val shizuku by vm.shizuku.state.collectAsState()
@@ -154,7 +154,7 @@ fun CoverPage(vm: LauncherViewModel, open: (Page) -> Unit = {}) {
     Section("access")
     Note(
         "the lock service (android's accessibility settings) lets droidtty draw these above the lock screen " +
-            "and status bar and wake the screen. it reads no screen content. the own lock and the shade need it. " +
+            "and status bar and wake the screen. it reads no screen content. the own lock needs it. " +
             "with it on there's no permanent notification; without it, the always-on display and boot screen fall " +
             "back to \"display over other apps\" and a background service that android requires to show a notification.",
     )
@@ -180,7 +180,6 @@ fun CoverPage(vm: LauncherViewModel, open: (Page) -> Unit = {}) {
 
     AodSection(vm, c, host || overlay)
     LockSection(vm, c, host)
-    ShadeSection(vm, c, host, open)
 }
 
 @Composable
@@ -356,24 +355,6 @@ private fun LockSection(vm: LauncherViewModel, c: CoverPrefs, host: Boolean) {
             vm.updateCover { it.copy(lockScreen = LockScreenMode.OWN) }
             Toast.makeText(context, "pin set · the lock starts at the next screen off", Toast.LENGTH_SHORT).show()
         }
-    }
-}
-
-@Composable
-private fun ShadeSection(vm: LauncherViewModel, c: CoverPrefs, host: Boolean, open: (Page) -> Unit) {
-    Section("notification shade")
-    Note(
-        "droidtty's own shade: battery, network and memory rows, quick toggles, what's playing and your notifications. " +
-            "it opens from a swipe down on the status bar or on home. [system shade] inside opens android's.",
-    )
-    Toggle("droidtty shade", c.shade) { v -> vm.updateCover { it.copy(shade = v) } }
-    Link("configure the shade", "parts · toggles · rows ›") { open(Page.Shade) }
-    if (c.shade && !host) Note("the status-bar swipe needs the lock service (access, above); swiping down on home still opens it.")
-    if (c.shade) {
-        Note(
-            "toggles switch directly with shizuku connected; without it, tapping one opens android's panel for it. " +
-                "the torch always switches directly. notifications need notification access.",
-        )
     }
 }
 
