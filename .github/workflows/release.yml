@@ -1,10 +1,10 @@
 name: release
 
-# Builds a signed release APK from main and publishes it as a rolling GitHub
-# Release tagged `latest`. The previous rolling build is kept as a `build-*`
-# pre-release rather than deleted, so its downloads still count. APKs are never
-# committed: F-Droid builds from tagged source and doesn't accept binaries in a
-# repo's history.
+# Builds a signed release APK from main. Each build gets its own pre-release,
+# `build-<commit>`, which is never deleted, so its downloads keep counting. The
+# `latest` release only holds version.json, pointing the app's update check and the
+# website at the newest build. APKs are never committed: F-Droid builds from tagged
+# source and doesn't accept binaries in a repo's history.
 #
 # Signing secrets (without them the APK is left unsigned and won't install):
 #   RELEASE_KEYSTORE_B64      base64 of the .jks
@@ -72,7 +72,9 @@ jobs:
           set -e
           APK=$(find app/build/outputs/apk/github/release -name "*.apk" | head -1)
           VNAME=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          TAG="build-${GITHUB_SHA:0:7}"
           echo "vname=$VNAME" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           mkdir -p release-artifacts
           # The README's install link points at this name.
           cp "$APK" release-artifacts/DroidTTY.apk
@@ -80,46 +82,37 @@ jobs:
           VCODE=$(grep -oP 'versionCode = \K[0-9]+' app/build.gradle.kts)
           NOTES="metadata/en-US/changelogs/$VCODE.txt"
           python3 -c 'import json,sys,os; print(json.dumps({"versionCode": int(sys.argv[1]), "versionName": sys.argv[2], "apk": sys.argv[3], "notes": open(sys.argv[4]).read().strip() if os.path.exists(sys.argv[4]) else ""}))' \
-            "$VCODE" "$VNAME" "https://github.com/${GITHUB_REPOSITORY}/releases/download/latest/DroidTTY.apk" "$NOTES" \
+            "$VCODE" "$VNAME" "https://github.com/${GITHUB_REPOSITORY}/releases/download/$TAG/DroidTTY.apk" "$NOTES" \
             > release-artifacts/version.json
 
-      # The old rolling build moves to its own tag (build-<commit>-<release id>), files and
-      # download counts included; then a fresh `latest` is made from this commit. Links to
-      # releases/download/latest/... always reach the newest build.
-      - name: Keep the previous rolling build
+      - name: Publish this build
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          REPO="$GITHUB_REPOSITORY"
-          if ! old=$(gh api "repos/$REPO/releases/tags/latest" 2>/dev/null); then
-            echo "no rolling release yet"; exit 0
+          TAG="${{ steps.stage.outputs.tag }}"
+          printf '%s\n' "Build of \`main\` at ${GITHUB_SHA:0:7}. Kept, so its downloads count; stable versions are the vX.Y.Z releases." \
+            "Install: https://github.com/${GITHUB_REPOSITORY}/releases/download/$TAG/DroidTTY.apk" > build-notes.md
+          # A re-run of the same commit already has its release; only the files are refreshed.
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-artifacts/DroidTTY.apk release-artifacts/version.json --clobber
+          else
+            gh release create "$TAG" release-artifacts/DroidTTY.apk release-artifacts/version.json \
+              --prerelease --latest=false --target "$GITHUB_SHA" \
+              --title "Build ${{ steps.stage.outputs.vname }} (${GITHUB_SHA:0:7})" --notes-file build-notes.md
           fi
-          id=$(echo "$old" | jq -r .id)
-          oldv=$(echo "$old" | jq -r .name | sed -nE 's/.*\(([^)]+)\).*/\1/p')
-          ref=$(gh api "repos/$REPO/git/ref/tags/latest")
-          sha=$(echo "$ref" | jq -r .object.sha)
-          # gh makes lightweight tags; follow an annotated one to its commit anyway.
-          if [ "$(echo "$ref" | jq -r .object.type)" = "tag" ]; then sha=$(gh api "repos/$REPO/git/tags/$sha" -q .object.sha); fi
-          tag="build-${sha:0:7}-$id"
-          # Retagging through the release itself: GitHub creates the tag at target_commitish.
-          # (Creating it through the git refs API is refused to the workflow token.)
-          gh api -X PATCH "repos/$REPO/releases/$id" -f tag_name="$tag" -f target_commitish="$sha" \
-            -f name="Build ${oldv:-?} (${sha:0:7})" \
-            -F prerelease=true -f make_latest=false \
-            -f body="An earlier build of \`main\`, kept so its downloads still count. The newest one is the \`latest\` release." >/dev/null
-          gh api -X DELETE "repos/$REPO/git/refs/tags/latest"
-          echo "kept $oldv as $tag"
 
-      - name: Publish rolling 'latest' release
+      # `latest` is only a pointer: version.json naming the newest build. Recreating it
+      # loses no download counts, since the APK lives in the build release.
+      - name: Point 'latest' at this build
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          printf '%s\n' "Rolling build of \`main\`. Earlier builds stay as build-* releases; stable versions are the vX.Y.Z releases." \
-            "Install: https://github.com/${GITHUB_REPOSITORY}/releases/download/latest/DroidTTY.apk" > latest-notes.md
-          gh release create latest release-artifacts/DroidTTY.apk release-artifacts/version.json \
-            --prerelease \
-            --target "$GITHUB_SHA" \
+          gh release delete latest --yes --cleanup-tag || true
+          printf '%s\n' "Points the app's update check and the website at the newest build of \`main\`." \
+            "Newest build: https://github.com/${GITHUB_REPOSITORY}/releases/tag/${{ steps.stage.outputs.tag }}" > latest-notes.md
+          gh release create latest release-artifacts/version.json \
+            --prerelease --latest=false --target "$GITHUB_SHA" \
             --title "Latest build (${{ steps.stage.outputs.vname }})" \
             --notes-file latest-notes.md
 
@@ -129,4 +122,4 @@ jobs:
           FORGEJO_TOKEN: ${{ secrets.FORGEJO_TOKEN }}
         run: |
           if [ -z "$FORGEJO_TOKEN" ]; then echo "no FORGEJO_TOKEN; not mirroring"; exit 0; fi
-          tools/forgejo-release.sh latest "Latest build (${{ steps.stage.outputs.vname }})" latest-notes.md release-artifacts/DroidTTY.apk true
+          tools/forgejo-release.sh "${{ steps.stage.outputs.tag }}" "Build ${{ steps.stage.outputs.vname }} (${GITHUB_SHA:0:7})" build-notes.md release-artifacts/DroidTTY.apk true

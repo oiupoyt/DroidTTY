@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Mirrors a GitHub release to the Forgejo copy of this repo: same tag, title,
-# notes and APK. The rolling "latest" release that's already there is kept under
-# its own build-* tag, as on GitHub; any other release with the same tag is replaced.
+# notes and APK. A Forgejo release with the same tag is replaced (only happens when
+# a build of the same commit is re-run; each build of main has its own build-* tag).
 #
 #   FORGEJO_TOKEN=... tools/forgejo-release.sh <tag> <title> <notes-file> <apk> [prerelease]
 set -euo pipefail
@@ -13,17 +13,7 @@ REPO="${FORGEJO_REPO:-oiupoyt/DroidTTY}"
 auth=(-H "Authorization: token $FORGEJO_TOKEN")
 
 old=$(curl -fsS "${auth[@]}" "$API/repos/$REPO/releases/tags/$TAG" 2>/dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])' 2>/dev/null || true)
-if [ -n "$old" ] && [ "$TAG" = "latest" ]; then
-  # Move the previous rolling build to a tag of its own, at the commit it was built from.
-  sha=$(curl -fsS "${auth[@]}" "$API/repos/$REPO/tags/latest" | python3 -c 'import json,sys; print(json.load(sys.stdin)["commit"]["sha"])')
-  keep="build-${sha:0:7}-$old"
-  curl -fsS -X POST "${auth[@]}" -H 'Content-Type: application/json' \
-    -d "{\"tag_name\": \"$keep\", \"target\": \"$sha\"}" "$API/repos/$REPO/tags" >/dev/null
-  curl -fsS -X PATCH "${auth[@]}" -H 'Content-Type: application/json' \
-    -d "{\"tag_name\": \"$keep\", \"name\": \"Build ${sha:0:7}\", \"prerelease\": true}" "$API/repos/$REPO/releases/$old" >/dev/null
-  curl -fsS -X DELETE "${auth[@]}" "$API/repos/$REPO/tags/latest" >/dev/null
-  echo "kept the previous rolling build as $keep"
-elif [ -n "$old" ]; then
+if [ -n "$old" ]; then
   curl -fsS -X DELETE "${auth[@]}" "$API/repos/$REPO/releases/$old" >/dev/null
 fi
 

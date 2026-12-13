@@ -207,6 +207,13 @@
   const notes = document.getElementById("dl-notes");
   fetch("/version.json", { cache: "no-cache" })
     .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
-    .then((v) => { ver.textContent = v.versionName; notes.textContent = v.notes || ""; })
+    .then((v) => {
+      ver.textContent = v.versionName;
+      notes.textContent = v.notes || "";
+      // The newest build's own release; the button's static link is the latest tagged version.
+      if (/^https:\/\/github\.com\/oiupoyt\/DroidTTY\/releases\/download\/[^/]+\/DroidTTY\.apk$/.test(v.apk || "")) {
+        document.getElementById("dl-apk").href = v.apk;
+      }
+    })
     .catch(() => { ver.textContent = "see all releases"; });
 })();
