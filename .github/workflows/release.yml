@@ -1,8 +1,10 @@
 name: release
 
 # Builds a signed release APK from main and publishes it as a rolling GitHub
-# Release tagged `latest`. APKs are never committed: F-Droid builds from
-# tagged source and doesn't accept binaries in a repo's history.
+# Release tagged `latest`. The previous rolling build is kept as a `build-*`
+# pre-release rather than deleted, so its downloads still count. APKs are never
+# committed: F-Droid builds from tagged source and doesn't accept binaries in a
+# repo's history.
 #
 # Signing secrets (without them the APK is left unsigned and won't install):
 #   RELEASE_KEYSTORE_B64      base64 of the .jks
@@ -81,15 +83,41 @@ jobs:
             "$VCODE" "$VNAME" "https://github.com/${GITHUB_REPOSITORY}/releases/download/latest/DroidTTY.apk" "$NOTES" \
             > release-artifacts/version.json
 
+      # The old rolling build moves to its own tag (build-<commit>-<release id>), files and
+      # download counts included; then a fresh `latest` is made from this commit. Links to
+      # releases/download/latest/... always reach the newest build.
+      - name: Keep the previous rolling build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          REPO="$GITHUB_REPOSITORY"
+          if ! old=$(gh api "repos/$REPO/releases/tags/latest" 2>/dev/null); then
+            echo "no rolling release yet"; exit 0
+          fi
+          id=$(echo "$old" | jq -r .id)
+          oldv=$(echo "$old" | jq -r .name | sed -nE 's/.*\(([^)]+)\).*/\1/p')
+          ref=$(gh api "repos/$REPO/git/ref/tags/latest")
+          sha=$(echo "$ref" | jq -r .object.sha)
+          # gh makes lightweight tags; follow an annotated one to its commit anyway.
+          if [ "$(echo "$ref" | jq -r .object.type)" = "tag" ]; then sha=$(gh api "repos/$REPO/git/tags/$sha" -q .object.sha); fi
+          tag="build-${sha:0:7}-$id"
+          gh api -X POST "repos/$REPO/git/refs" -f ref="refs/tags/$tag" -f sha="$sha" >/dev/null
+          gh api -X PATCH "repos/$REPO/releases/$id" -f tag_name="$tag" -f name="Build ${oldv:-?} (${sha:0:7})" \
+            -F prerelease=true -f make_latest=false \
+            -f body="An earlier build of \`main\`, kept so its downloads still count. The newest one is the \`latest\` release." >/dev/null
+          gh api -X DELETE "repos/$REPO/git/refs/tags/latest"
+          echo "kept $oldv as $tag"
+
       - name: Publish rolling 'latest' release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete latest --yes --cleanup-tag || true
-          printf '%s\n' "Rolling build of \`main\`, replaced on every push. Stable versions are the vX.Y.Z releases." \
+          printf '%s\n' "Rolling build of \`main\`. Earlier builds stay as build-* releases; stable versions are the vX.Y.Z releases." \
             "Install: https://github.com/${GITHUB_REPOSITORY}/releases/download/latest/DroidTTY.apk" > latest-notes.md
           gh release create latest release-artifacts/DroidTTY.apk release-artifacts/version.json \
             --prerelease \
+            --target "$GITHUB_SHA" \
             --title "Latest build (${{ steps.stage.outputs.vname }})" \
             --notes-file latest-notes.md
 

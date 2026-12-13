@@ -1,12 +1,14 @@
 // README badges in the app's CRT style: /badge/<name>.svg. Live numbers come from
 // shields.io's JSON endpoints (it handles GitHub's rate limits); shields' own SVGs can't
-// do green text on the dark background, so the drawing is done here.
+// do green text on the dark background, so the drawing is done here. Downloads are
+// counted here from GitHub's releases: only the app files, not version.json, which every
+// installed copy fetches daily for its update check.
 import { FONT_WOFF2, ADVANCE_EM, ICON_PATHS } from "./badge-assets.js";
 
 const REPO = "oiupoyt/DroidTTY";
 const LIVE = {
   stars: { label: "stars", src: `github/stars/${REPO}` },
-  downloads: { label: "downloads", src: `github/downloads/${REPO}/total` },
+  downloads: { label: "downloads", count: appDownloads },
   release: { label: "release", src: `github/v/release/${REPO}` },
   build: { label: "build", src: `github/actions/workflow/status/${REPO}/android.yml`, query: "?branch=main" },
 };
@@ -40,7 +42,7 @@ export async function badge(request, ctx) {
     ({ label, value } = STATIC[name]);
   } else if (LIVE[name]) {
     label = LIVE[name].label;
-    value = await live(LIVE[name]);
+    value = LIVE[name].count ? await LIVE[name].count() : await live(LIVE[name]);
     if (value === null) {
       // Shown as unknown rather than a made-up number; retried sooner.
       value = "?";
@@ -70,6 +72,29 @@ async function live(spec) {
   } catch (e) {
     return null;
   }
+}
+
+/** APK and AAB downloads summed over every release; null if GitHub can't be read. */
+async function appDownloads() {
+  let total = 0;
+  for (let page = 1; page <= 10; page++) {
+    let r;
+    try {
+      r = await fetch(`https://api.github.com/repos/${REPO}/releases?per_page=100&page=${page}`, {
+        headers: { "User-Agent": "droidtty-badges", Accept: "application/vnd.github+json" },
+        cf: { cacheTtl: LIVE_S },
+      });
+    } catch (e) {
+      return null;
+    }
+    if (!r.ok) return null;
+    const releases = await r.json();
+    for (const rel of releases) {
+      for (const a of rel.assets || []) if (/\.(apk|aab)$/.test(a.name)) total += a.download_count;
+    }
+    if (releases.length < 100) return String(total);
+  }
+  return String(total);
 }
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
