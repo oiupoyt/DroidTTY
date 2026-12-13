@@ -210,7 +210,7 @@
     .then((v) => {
       ver.textContent = v.versionName;
       notes.textContent = v.notes || "";
-      // The newest build's own release; the button's static link is the latest tagged version.
+      // The tagged release's own APK; the button's static link resolves to the same one.
       if (/^https:\/\/github\.com\/oiupoyt\/DroidTTY\/releases\/download\/[^/]+\/DroidTTY\.apk$/.test(v.apk || "")) {
         document.getElementById("dl-apk").href = v.apk;
       }
