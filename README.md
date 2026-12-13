@@ -24,9 +24,10 @@ Your apps as a short list of text entries, in front of a live readout of the pho
 process and connection tables, a scrolling event log. Around it: an always-on display with animated
 ASCII looks and lock screens that boot like a PC. Everything can be dressed as an old CRT, or left plain.
 
-DroidTTY is a fork of [AndSni's SysReadout Launcher](https://github.com/AndSni/SysReadout-Launcher),
-which built the launcher, the log and the system monitor. This fork adds the always-on display, lock
-screens and the Shizuku fallback described below.
+DroidTTY is its own project, separate from and not affiliated with SysReadout. It is heavily inspired by
+[AndSni's SysReadout Launcher](https://github.com/AndSni/SysReadout-Launcher), whose code it started from:
+the text launcher, the readout, the system monitor and the CRT themes began there. The always-on display,
+lock screens, own PIN lock and everything since are DroidTTY's own.
 
 <table>
   <tr>
@@ -158,7 +159,7 @@ Signing certificate SHA-256: `39caf48edfbc24d784220093324df2efab10620f457a01ba68
 
 ## Credits
 
-- [SysReadout Launcher](https://github.com/AndSni/SysReadout-Launcher) by AndSni, which DroidTTY is built on.
+- [SysReadout Launcher](https://github.com/AndSni/SysReadout-Launcher) by AndSni (GPL-3.0): heavy inspiration, and the code DroidTTY started from.
 - Fonts (licences in [`app/src/main/assets/licenses`](app/src/main/assets/licenses), also viewable in the app under settings › about):
   JetBrains Mono, IBM Plex Mono, Space Mono, Share Tech Mono, VT323, Major Mono Display, Press Start 2P and Silkscreen under the SIL Open Font License 1.1;
   Px437 IBM VGA 8x16 by VileR ([int10h.org](https://int10h.org/oldschool-pc-fonts/)) under CC BY-SA 4.0.

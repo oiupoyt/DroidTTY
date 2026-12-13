@@ -28,4 +28,4 @@ Make it yours:
 
 The log only runs while the home screen is visible. Nothing is collected or sent anywhere: no ads, no analytics, no tracking. The app goes online only for two optional features: the DNS monitor, and the reverse DNS lookups of connection addresses with Shizuku.
 
-DroidTTY is a fork of SysReadout Launcher by AndSni, adding an animated ASCII always-on display, boot-screen lock screens and its own PIN lock.
+DroidTTY is its own project, heavily inspired by SysReadout Launcher by AndSni, whose code it started from. It adds an animated ASCII always-on display, boot-screen lock screens and its own PIN lock.

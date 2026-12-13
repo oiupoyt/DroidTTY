@@ -127,7 +127,7 @@ jobs:
             --title "DroidTTY ${{ steps.stage.outputs.vname }}" \
             --notes-file release-notes.md
 
-      # Skipped quietly without the FORGEJO_TOKEN secret (forks of this fork).
+      # Skipped quietly without the FORGEJO_TOKEN secret (copies of this repo).
       - name: Mirror to Forgejo
         env:
           FORGEJO_TOKEN: ${{ secrets.FORGEJO_TOKEN }}

@@ -19,7 +19,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        // DroidTTY, the oiupoyt fork: its own id, so it installs beside the original SysReadout.
+        // DroidTTY's own id, so it installs beside SysReadout.
         applicationId = "space.oiupoyt.droidtty"
         minSdk = 26
         targetSdk = 36

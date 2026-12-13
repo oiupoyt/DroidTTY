@@ -33,7 +33,7 @@ Builds:
     gradle:
       - fdroid
 
-# SHA-256 of the fork's signing certificate (release.yml / release-tag.yml sign with it).
+# SHA-256 of DroidTTY's signing certificate (release.yml / release-tag.yml sign with it).
 AllowedAPKSigningKeys: 39caf48edfbc24d784220093324df2efab10620f457a01ba68a6e1b58ac277e8
 
 AutoUpdateMode: Version

@@ -18,7 +18,7 @@
         android:name="android.permission.QUERY_ALL_PACKAGES"
         tools:ignore="QueryAllPackagesPermission" />
     <!-- Two uses, each switchable off: the update check (once a day, one small file from
-         the fork's GitHub release; settings › about), and the optional DNS monitor, which
+         DroidTTY's GitHub release; settings › about), and the optional DNS monitor, which
          relays apps' own lookups to the network's DNS server. Reverse DNS for the
          connections table runs in Shizuku's helper process, not under this permission. -->
     <uses-permission android:name="android.permission.INTERNET" />

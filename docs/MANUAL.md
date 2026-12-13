@@ -1,6 +1,6 @@
 # DroidTTY: user manual
 
-DroidTTY, a fork of SysReadout Launcher, is a home screen: a short list of your apps in front of a live, terminal-style readout of what the phone is doing. This manual covers everything in the app, from setting it as your home screen to the system monitor.
+DroidTTY is a home screen, heavily inspired by AndSni's SysReadout Launcher: a short list of your apps in front of a live, terminal-style readout of what the phone is doing. This manual covers everything in the app, from setting it as your home screen to the system monitor.
 
 - [1. Make it your home screen](#1-make-it-your-home-screen)
 - [2. The home screen](#2-the-home-screen)
