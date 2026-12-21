@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.content.ContextCompat
+import space.oiupoyt.droidtty.BuildConfig
 
 enum class ProbeGroup(val title: String) {
     SYSTEM("system"),
@@ -56,6 +57,10 @@ data class ProbeInfo(
 )
 
 object ProbeCatalog {
+    // The Play build leaves out the step counter: its permission makes Play treat the app as a
+    // health app (app/src/play/AndroidManifest.xml removes the permission too).
+    private val playBuild = BuildConfig.FLAVOR == "play"
+
     val all = listOf(
         ProbeInfo("time", ProbeGroup.SYSTEM, "time with seconds, UTC offset, unix epoch"),
         ProbeInfo("up", ProbeGroup.SYSTEM, "uptime and how much of it was awake", true),
@@ -109,7 +114,7 @@ object ProbeCatalog {
         ProbeInfo("month", ProbeGroup.ACTIVITY, "data used this month, Wi-Fi and mobile", needs = Access.USAGE),
         ProbeInfo("steps", ProbeGroup.ACTIVITY, "steps today and since boot", needs = Access.ACTIVITY),
         ProbeInfo("ntf", ProbeGroup.ACTIVITY, "notifications showing now and received today", needs = Access.NOTIFICATIONS),
-    )
+    ).filter { it.needs != Access.ACTIVITY || !playBuild }
 
     val byId = all.associateBy { it.id }
     val defaultIds = all.filter { it.defaultOn }.map { it.id }

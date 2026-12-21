@@ -1,0 +1,1 @@
+Prepared for Google Play. The Play version leaves out the step counter row; the GitHub and F-Droid versions keep it.
